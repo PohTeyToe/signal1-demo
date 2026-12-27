@@ -1,6 +1,6 @@
 # Two AI judges said send. No visit was booked.
 
-A small static page. Thirty made-up discharge summaries, each with a made-up chart. Twelve carry one planted error. A language model judged every summary ten times. You have five reviews to spend on what is left.
+A small static page. Thirty made-up discharge summaries, each with a made-up chart. Twelve carry one planted error. Two language models judged every summary five times each. All ten runs agreed on every verdict, so agreement can't show where the errors are. One error goes out as the page opens. You have five reviews to find the other two, then you can show the judges what they were missing, change a record and have a small check rerun on it, and spend a nurse's last three calls.
 
 Everything is made up: no real patients, staff or hospitals. It makes no claim about clinical performance. Signal 1 did not ask for this and is not involved, and this says nothing about how their product behaves.
 
@@ -36,8 +36,8 @@ With the lists, 10 and 24 went from 10 of 10 holds in round one to 0 of 10 in ro
     npm run serve    # http://127.0.0.1:4173
     npm test         # scoring and page logic
 
-Browser check, with the page being served: `PW=<path to playwright-core> AXE=<path to axe.min.js> node test/shots.mjs`. It also recounts the raw runs and compares them with the numbers on the page.
+Browser check, with the page being served: `PW=<path to playwright-core> AXE=<path to axe.min.js> node test/shots.mjs`. It also recounts the raw runs and compares them with the numbers on the page. It saves screenshots to `screens/`, which is not tracked.
 
-`node test/og.mjs` (same `PW`) redraws the share image `site/og.png`. Once the page has an address, put the full one in the `og:image` tag in `site/index.html`; LinkedIn ignores relative ones.
+`node test/og.mjs` (same `PW`) redraws the share image `site/og.png`. The share tags in `site/index.html` point at https://signal1-demo.vercel.app, so change them if the page lives elsewhere. `vercel.json` makes a deploy from the repo root serve `site/` as it is, with no build.
 
 Font: Manrope, SIL Open Font License.

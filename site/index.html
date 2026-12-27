@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two AI judges said send. No visit was booked.</title>
-<meta name="description" content="You can review five discharge summaries. Which? A small demo with made-up patients and recorded AI judge runs.">
-<meta property="og:type" content="website"><meta property="og:title" content="Two AI judges said send. No visit was booked."><meta property="og:description" content="You can review five discharge summaries. Which? A small demo with made-up patients and recorded AI judge runs.">
-<!-- og:image needs the full address once the page has one. --><meta property="og:image" content="og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="627"><meta property="og:image:alt" content="A tube station. Capsule 05 goes out marked booked. The clinic's list says nothing booked."><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="All ten runs agreed, so agreement can't point to the errors. A small demo with made-up patients and recorded AI judge runs.">
+<meta property="og:type" content="website"><meta property="og:title" content="Two AI judges said send. No visit was booked."><meta property="og:description" content="All ten runs agreed, so agreement can't point to the errors. A small demo with made-up patients and recorded AI judge runs.">
+<meta property="og:url" content="https://signal1-demo.vercel.app/"><meta property="og:image" content="https://signal1-demo.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="627"><meta property="og:image:alt" content="A tube station. Capsule 05 goes out marked booked. The clinic's list says nothing booked."><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,"><link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"></head>
 <body>
 <main>
@@ -11,7 +11,7 @@
   <div id="fit">
   <header>
    <h1 id="h1">Two AI judges said send. <span>No visit was booked.</span></h1>
-   <p id="intro">Each read 30 made-up discharge summaries and charts five times, without the booking lists. Three errors got past both. You can review five. Which?</p>
+   <p id="intro">Each read 30 made-up discharge summaries five times. All ten runs agreed, so agreement can't point to the errors. Review five. Find two more.</p>
   </header>
   <div id="stage">
    <svg id="scene" aria-hidden="true"></svg>
@@ -20,6 +20,7 @@
     <p id="sees">Judges see</p>
     <ul aria-labelledby="sees"><li>Summary</li><li>Chart</li></ul>
     <button id="lists" role="switch" aria-checked="false" disabled><span>Booking lists</span><i></i></button>
+    <button id="asked" aria-haspopup="dialog"><b>Signal 1's questions:</b> Policy? Unsupported? Missing? Quality?</button>
    </div>
    <a class="skip" href="#controls">Skip the capsules</a>
    <div id="carriers" role="group" aria-label="Discharge summaries. Press one to open it."></div>
@@ -30,18 +31,18 @@
   <div id="controls" tabindex="-1">
    <p id="say" role="status"></p>
    <div id="ways" role="group" aria-label="Fill the five for me"><button data-way="disagree">Where they wavered</button><button data-way="random">At random</button></div>
-   <button id="next" hidden>Next: try plain code</button>
+   <button id="next" hidden>Next: change a record</button>
    <button id="send" class="go">Send the rest</button>
    <button id="pause">Pause</button>
   </div>
-  <p class="made">All made up. Signal 1 didn't ask for this and isn't involved.</p>
+  <p class="made">All made up. <a href="https://github.com/PohTeyToe/signal1-demo">Made by Abdallah Safi</a>. Signal 1 isn't involved.</p>
   <noscript><p class="made">The rest of this page needs JavaScript.</p></noscript>
   </div>
  </section>
 
  <section id="tune" aria-labelledby="h2t">
-  <h2 id="h2t" tabindex="-1">Ordinary code can read the lists too.</h2>
-  <p class="lead">This check compares tests, visits and referrals with the records, word for word. Its author also planted the errors. Change a record.</p>
+  <h2 id="h2t" tabindex="-1">Change a record. Plain code rechecks it.</h2>
+  <p class="lead">This check compares tests, visits and referrals with the records, word for word. Its author planted the errors.</p>
   <a class="skip" href="#edit">Skip the capsules</a>
   <div id="pops" role="group" aria-label="All 30 patients. Raised ones are stopped by the check."></div>
   <p id="count" role="status"></p>
@@ -62,5 +63,6 @@
  <section id="how"><details><summary>How this was made</summary><div id="counts"></div></details></section>
 </main>
 <dialog id="paper" aria-labelledby="ptitle"></dialog>
+<dialog id="ask" aria-labelledby="asktitle"></dialog>
 <script type="module" src="app.js"></script>
 </body></html>

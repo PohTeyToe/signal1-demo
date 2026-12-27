@@ -1,2 +1,4 @@
 node_modules
-.pw
+.vercel
+.env*
+screens/
