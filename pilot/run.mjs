@@ -22,7 +22,7 @@ const ask = ({ c, run }) => new Promise(res => {
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
   p.on('close', () => { clearTimeout(timer); let o = {}; try { o = JSON.parse(out); } catch {}
     const answer = parse(o.result);
-    appendFileSync(file, JSON.stringify({ id: c.id, run, arm, model, ok: !!answer, answer, reply: o.result ?? null, modelUsage: Object.keys(o.modelUsage || {}), tokensIn: (o.usage?.input_tokens || 0) + (o.usage?.cache_creation_input_tokens || 0) + (o.usage?.cache_read_input_tokens || 0), tokensOut: o.usage?.output_tokens, ms: Date.now() - t0, at: new Date().toISOString(), error: answer ? undefined : (err || out).slice(0, 300) }) + '\n');
+    appendFileSync(file, JSON.stringify({ id: c.id, run, arm, model, ok: !!answer, answer, reply: o.result ?? null, modelUsage: Object.fromEntries(Object.entries(o.modelUsage || {}).map(([k, v]) => [k, { in: v.inputTokens, out: v.outputTokens }])), tokensIn: (o.usage?.input_tokens || 0) + (o.usage?.cache_creation_input_tokens || 0) + (o.usage?.cache_read_input_tokens || 0), tokensOut: o.usage?.output_tokens, ms: Date.now() - t0, at: new Date().toISOString(), error: answer ? undefined : (err || out).slice(0, 300) }) + '\n');
     res(!!answer); });
   p.stdin.end(prompt(c, arm));
 });
