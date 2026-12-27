@@ -1,5 +1,7 @@
 # Two AI judges said send. No visit was booked.
 
+Live: https://signal1-demo.vercel.app
+
 A small static page. Thirty made-up discharge summaries, each with a made-up chart. Twelve carry one planted error. Two language models judged every summary five times each. All ten runs agreed on every verdict, so agreement can't show where the errors are. One error goes out as the page opens. You have five reviews to find the other two, then you can show the judges what they were missing, change a record and have a small check rerun on it, and spend a nurse's last three calls.
 
 Everything is made up: no real patients, staff or hospitals. It makes no claim about clinical performance. Signal 1 did not ask for this and is not involved, and this says nothing about how their product behaves.
