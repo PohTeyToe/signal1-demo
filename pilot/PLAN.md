@@ -44,6 +44,6 @@ The first round is kept in `raw-v1/` and `results-v1.json`. The second round rep
 
 ## What happened
 
-With the lists, 05 and 13 were held by all ten runs and 23 by nine: Sonnet's run 3 trusted the ward note. That meets the stop rule above, so the lead was told before the page was finished. No run held 10 or 24 this time. Two of the changes could explain that and could not be told apart: the clearer policy line about follow-ups, and the new line on the lists about home services.
+With the lists, 05 and 13 were held by all ten runs and 23 by nine: Sonnet's run 3 trusted the ward note. That meets the stop rule above, so I stopped and reconsidered before finishing the page. No run held 10 or 24 this time. Two of the changes could explain that and could not be told apart: the clearer policy line about follow-ups, and the new line on the lists about home services.
 
 Decision after that: keep this data, no third round, and show both ways of being wrong.

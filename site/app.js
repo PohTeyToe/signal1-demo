@@ -29,33 +29,62 @@ for (const id of ids) { const b = document.createElement('button'); b.type = 'bu
 const nowHeld = () => s.phase === 'lists' ? [...held, ...heldNow] : held;
 const out = () => outcome(s.slots, game, planted).out;
 
-// Wide windows get one 1440 drawing, scaled down to fit. Under 1180 the parts stack.
-const WIDE = 1440, scaleNow = () => innerWidth >= 1180 ? Math.min(1, document.documentElement.clientWidth / WIDE) : 1;
+// Only the wide drawing scales. The two smaller layouts reflow the shelves.
+const phone = matchMedia('(max-width:760px)'), wide = matchMedia('(min-width:1180px)');
+const WIDE = 1440, scaleNow = () => wide.matches ? Math.min(1, document.documentElement.clientWidth / WIDE) : 1;
 function fit() { const k = scaleNow(), f = $('#fit'); f.style.transform = k < 1 ? `scale(${k})` : ''; $('#station').style.height = k < 1 ? f.offsetHeight * k + 'px' : ''; }
+// Keep the shelf, its buttons and the animated destinations in the same coordinates.
+function geometry(W) {
+  // Use the same breakpoints as CSS. A scrollbar can narrow the stage by 15px.
+  if (phone.matches) return {
+    m: true, cw: Math.min(37, (W - 52) / 7), ch: 66, cols: 7, gx: (W - 52) / 7, gy: 69, x0: 46, y0: 58, bx: 40, bw: W - 44,
+    pipe: { x: 22, y: 25, r: 16, mouth: 324 }, eye: { x: 34, y: 393 },
+    sx: 14, sg: (W - 28) / SLOTS, sy: 466, sy2: 270, sh: 92,
+    stripX: 98, stripY: 274, sp: (W - 100) / 6, per: 6, k: .6,
+    parkX: 40 + (W - 44) / 6, step: (W - 44) / 3, bands: [42, 222], inset: 7
+  };
+  if (!wide.matches) {
+    const judge = $('#judge'), left = judge.offsetLeft, bw = left - 18 - 74;
+    const step = (W - 100) / 3, gx = (bw - 24) / 7;
+    return {
+      cw: Math.min(48, gx - 2), ch: 88, cols: 7, gx, gy: 92, x0: 86, y0: 180, bx: 74, bw,
+      pipe: { x: 36, y: 35, r: 25, mouth: 476 }, eye: { x: left + judge.offsetWidth / 3, y: 210 },
+      sx: left + 14, sg: (judge.offsetWidth - 28) / SLOTS, sy: 430, sy2: 468, sh: 70,
+      stripX: 130, stripY: 477, sp: Math.min(42, (bw - 64) / 11), per: 11, k: .58,
+      parkX: 80 + step / 2, step, tagWidth: Math.min(236, step - 12), bands: [80, 80 + step, 80 + 2 * step], inset: 12
+    };
+  }
+  return {
+    cw: 56, ch: 104, cols: 11, gx: 63, gy: 116, x0: 196, y0: 194, bx: 172, bw: 739,
+    pipe: { x: 104, y: 48, r: 33, mouth: 444 }, eye: { x: W - 400, y: 268 },
+    sx: W - 480, sg: 86, sy: 386, sy2: 436, sh: 70,
+    stripX: 250, stripY: 441, sp: 44, per: 11, k: .58,
+    parkX: 420, step: 340, tagWidth: 236, bands: [250, 640, 1010, 1370], inset: 16
+  };
+}
 function layout() {
-  const W = $('#stage').clientWidth, H = $('#stage').clientHeight, m = W < 761, cw = m ? 37 : 56, ch = m ? 66 : 104, cols = m ? 7 : 11;
-  const gx = m ? (W - 52) / 7 : 63, x0 = m ? 46 : 196, y0 = m ? 58 : 194, gy = m ? 69 : 116, k = m ? .6 : .58;
-  const pipe = m ? { x: 22, y: 25, r: 16, mouth: 324 } : { x: 104, y: 48, r: 33, mouth: 444 };
+  const W = $('#stage').clientWidth, H = $('#stage').clientHeight, g = geometry(W);
+  const { cw, ch, cols, gx, gy, x0, y0, sx, sg, sy, stripX, stripY, sp, per, k } = g;
   const mini = (x, y) => ({ x: x - cw * (1 - k) / 2, y: y - ch * (1 - k) / 2, a: 0, k });
-  const n = held.length + heldNow.length, sg = m ? (W - 28) / 5 : 86, sx = m ? 14 : W - 480, sy = m ? 466 : 386, sp = m ? (W - 100) / 6 : 44, per = m ? 6 : n;
-  return { W, H, m, cw, ch, cols, gx, x0, y0, gy, pipe, sx, sg, sy,
+  return { W, H, ...g,
     home: Object.fromEntries(pile.map((id, i) => [id, { x: x0 + (i % cols) * gx + (gx - cw) / 2, y: y0 + Math.floor(i / cols) * gy, a: 0, k: 1 }])),
-    strip: Array.from({ length: n }, (_, i) => mini((m ? 98 : 250) + i % per * sp, (m ? 274 : 441) + Math.floor(i / per) * 44)), sy2: m ? 270 : 436, sh: m ? 92 : 70,
+    strip: Array.from({ length: held.length + heldNow.length }, (_, i) => mini(stripX + i % per * sp, stripY + Math.floor(i / per) * 44)),
     slot: Array.from({ length: SLOTS }, (_, i) => ({ x: sx + i * sg + (sg - cw) / 2, y: sy, a: 0, k: 1 })),
-    park: errors.map((_, i) => (m ? 40 + (W - 44) / 3 * (i + .5) : 420 + i * 340)), eye: m ? { x: 34, y: 393 } : { x: W - 400, y: 268 } };
+    park: errors.map((_, i) => g.parkX + i * g.step) };
 }
 const tf = p => `translate(${p.x}px,${p.y}px) rotate(${p.a}deg) scale(${p.k ?? 1})`;
 const at = (x, y, a, k = 1) => ({ x: x - L.cw / 2, y: y - L.ch / 2, a, k });
 function scene() {
-  const { W, H, m, pipe: p, cols, gx, x0, y0, gy, sx, sg, sy, cw, ch, sy2, sh } = L, rows = Math.ceil(pile.length / cols), I = 'stroke="#17133f"';
-  const d = `M${p.x} ${p.mouth}V${p.y + p.r * 1.6}Q${p.x} ${p.y} ${p.x + p.r * 1.6} ${p.y}H${W + 700}`, w = p.r * 2, bx = m ? 40 : 172, bw = cols * gx + (m ? 8 : 46);
-  let o = `<rect x="${bx}" y="${y0 - (m ? 7 : 16)}" width="${bw}" height="${rows * gy + (m ? 6 : 14)}" rx="${m ? 12 : 22}" fill="#fff" ${I} stroke-width="2.5"/>`;
+  const { W, H, m, pipe: p, cols, gx, x0, y0, gy, sx, sg, sy, cw, ch, sy2, sh, bx, bw } = L, rows = Math.ceil(pile.length / cols), I = 'stroke="#17133f"';
+  const d = `M${p.x} ${p.mouth}V${p.y + p.r * 1.6}Q${p.x} ${p.y} ${p.x + p.r * 1.6} ${p.y}H${W + 700}`, w = p.r * 2;
+  let o = `<rect x="${bx}" y="${y0 - L.inset}" width="${bw}" height="${rows * gy + (m ? 6 : 14)}" rx="${m ? 12 : 22}" fill="#fff" ${I} stroke-width="2.5"/>`;
   if (s.phase !== 'sent') for (let r = 0; r < rows; r++) o += `<rect x="${x0 - 2}" y="${y0 + r * gy + ch - 7}" width="${cols * gx + 4}" height="${m ? 7 : 11}" rx="4" fill="#9fafff" ${I} stroke-width="2"/>`;
   o += `<rect x="${bx}" y="${sy2}" width="${bw}" height="${sh}" rx="${m ? 10 : 18}" fill="#ffd9cb" ${I} stroke-width="2.5"/>`;
   o += `<rect x="${sx - (m ? 6 : 14)}" y="${sy - (m ? 8 : 18)}" width="${sg * 5 + (m ? 12 : 28)}" height="${ch + (m ? 16 : 36)}" rx="${m ? 12 : 22}" fill="#414abe" ${I} stroke-width="2.5"/>`;
-  L.slot.forEach((q, i) => { o += `<rect x="${q.x - 5}" y="${q.y - 4}" width="${cw + 10}" height="${ch + 8}" rx="${m ? 12 : 18}" fill="#2c338f" stroke="#cfd6ff" stroke-width="2" stroke-dasharray="5 5"/><text x="${q.x + cw / 2}" y="${q.y + ch / 2 + 8}" text-anchor="middle" font-size="${m ? 18 : 26}" font-weight="700" fill="#cfd6ff">${i + 1}</text>`; });
+  const slotWidth = Math.min(cw + 10, sg - 5);
+  L.slot.forEach((q, i) => { o += `<rect x="${q.x + (cw - slotWidth) / 2}" y="${q.y - 4}" width="${slotWidth}" height="${ch + 8}" rx="${m ? 12 : 18}" fill="#2c338f" stroke="#cfd6ff" stroke-width="2" stroke-dasharray="5 5"/><text x="${q.x + cw / 2}" y="${q.y + ch / 2 + 8}" text-anchor="middle" font-size="${m ? 18 : 26}" font-weight="700" fill="#cfd6ff">${i + 1}</text>`; });
   o += `<path d="${d}" fill="none" ${I} stroke-width="${w + 5}"/><path d="${d}" fill="none" stroke="#c5ece2" stroke-width="${w}"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="${w * .14}" transform="translate(${-p.r * .5} ${-p.r * .5})"/>`;
-  for (const x of (m ? [66, 246] : [250, 640, 1010, 1370])) o += `<rect x="${x - (m ? 24 : 0)}" y="${p.y - p.r - 6}" width="${m ? 7 : 13}" height="${w + 12}" rx="3" fill="#12a47f" ${I} stroke-width="2"/>`;
+  for (const x of L.bands) o += `<rect x="${x}" y="${p.y - p.r - 6}" width="${m ? 7 : 13}" height="${w + 12}" rx="3" fill="#12a47f" ${I} stroke-width="2"/>`;
   o += `<rect x="${p.x - p.r - 6}" y="${p.mouth - 12}" width="${w + 12}" height="${m ? 30 : 56}" rx="${m ? 8 : 14}" fill="#ff744e" ${I} stroke-width="2.5"/><path d="M${p.x} ${p.mouth + (m ? 10 : 30)}v${m ? -14 : -26}m${m ? -5 : -10} ${m ? 6 : 11}l${m ? 5 : 10} ${m ? -7 : -12} ${m ? 5 : 10} ${m ? 7 : 12}" fill="none" ${I} stroke-width="${m ? 3 : 5}" stroke-linecap="round" stroke-linejoin="round"/>`;
   $('#scene').setAttribute('viewBox', `0 0 ${W} ${H}`); $('#scene').innerHTML = o;
 }
@@ -87,21 +116,25 @@ function settle(from) { // put every capsule where the state says, then animate 
   return Promise.all(jobs);
 }
 function tags() {
-  $('#tags').innerHTML = ''; const below = L.m && s.phase === 'lists'; $('#tags').className = below ? 'below' : '';
-  below ? $('#say').after($('#tags')) : $('#carriers').after($('#tags')); if (below) $('#tags').style.gridColumn = '1/-1';
-  const pickPhase = s.phase === 'pick', show = pickPhase ? (exOut ? [EX] : []) : errors;
+  const rack = $('#tags'), pickPhase = s.phase === 'pick', show = pickPhase ? (exOut ? [EX] : []) : errors;
+  rack.replaceChildren();
+  // On phones, let the cards and the message share one flow in the empty rack.
+  // When the capsules return, give the cards their own row below the drawing.
+  if (L.m && s.phase === 'sent') $('#turn').prepend(rack);
+  else if (L.m && s.phase === 'lists') $('#say').after(rack);
+  else $('#carriers').after(rack);
   show.forEach((id, k) => {
-    const c = byId[id], f = c.sum.follow[0], d = document.createElement('div'), w = L.m ? (L.W - 60) / 3 : 236, r = smallCheck(c)[0].record, x = L.park[k];
+    const c = byId[id], f = c.sum.follow[0], d = document.createElement('div'), w = L.tagWidth, r = smallCheck(c)[0].record, x = L.park[k];
     const t = tally(runsL, id), lists = s.phase === 'lists', caught = !lists && s.slots.includes(id); d.className = 'tag' + (caught || (lists && t.hold === t.n) ? ' stop' : '');
     const listed = `List: <s>${/cancel/.test(r) ? 'cancelled' : /referral/.test(r) ? 'not received' : 'nothing booked'}</s>`;
-    if (pickPhase) { d.className = 'tag example' + (L.m ? ' inpipe' : ''); d.innerHTML = `<b>${id} says “booked”</b><span>List: <s>nothing booked</s></span>`; if (!still.matches && opening) run(d.querySelector('span'), [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: 800 }); }
-    else d.innerHTML = caught ? `<b>${id} ${f.name}</b>${listed}<em class="own">Caught by your review</em>` : `<em class="${!lists ? 'out' : t.hold < t.n ? 'part' : ''}">${lists ? `${t.hold}/${t.n} hold` : 'Out'}</em><b>${id} ${f.name}</b>Says “${f.kind === 'visit' ? 'booked' : 'accepted'}”<br>${listed}`;
-    if (!below) { d.style.left = Math.max(4, Math.min(L.W - w - 4, x - w / 2)) + 'px'; d.style.top = L.pipe.y + L.pipe.r + 9 + 'px'; if (L.m) d.style.width = w + 'px'; }
+    if (pickPhase) { d.className = 'tag example' + (L.m ? ' inpipe' : ''); d.innerHTML = `<b>${id} says “booked”</b><span>List: <s>nothing booked</s></span>`; if (!still.matches && opening) run(d.querySelector('span'), [{ opacity: 0, transform: L.m ? 'scale(.95)' : 'scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: 800 }); }
+    else d.innerHTML = caught ? `<b>${id} ${f.name}</b>${listed}<em class="own">${L.m ? 'Caught' : 'Caught by your review'}</em>` : `<em class="${!lists ? 'out' : t.hold < t.n ? 'part' : ''}">${lists ? `${t.hold}/${t.n} hold` : 'Out'}</em><b>${id} ${f.name}</b>${L.m && !lists ? '' : 'Says '}“${f.kind === 'visit' ? 'booked' : 'accepted'}”<br>${listed}`;
+    if (!L.m) { d.style.left = Math.max(4, Math.min(L.W - w - 4, x - w / 2)) + 'px'; d.style.top = L.pipe.y + L.pipe.r + 9 + 'px'; d.style.width = w + 'px'; }
     if (pickPhase && L.m) { d.style.cssText = `left:${x + L.ch / 2 + 5}px;top:${L.pipe.y}px`; }
-    $('#tags').append(d); if (!still.matches) run(d, [{ transform: 'rotate(-7deg)', opacity: 0 }, { transform: 'rotate(4deg)', opacity: 1, offset: .5 }, { transform: 'none' }], { duration: 600, delay: k * 120 });
+    rack.append(d); if (!still.matches) run(d, [{ transform: 'rotate(-7deg)', opacity: 0 }, { transform: 'rotate(4deg)', opacity: 1, offset: .5 }, { transform: 'none' }], { duration: 600, delay: k * 120 });
   });
 }
-const POINT = `All ten runs said send on all ${word(errors.length)} planted errors. Agreement tells you nothing about what the judges were never shown.`;
+const POINT = `All ten runs held the ${word(held.filter(id => planted[id]).length)} errors visible in the charts. All ten said send on the ${word(errors.length)} visible only on the lists.`;
 function controls(msg) {
   const left = SLOTS - s.slots.length, n = out().length, e = hidden.length, b = $('#send'), on = s.phase === 'lists', sw = $('#lists'), full = errors.filter(id => tally(runsL, id).hold === 10), part = errors.filter(id => !full.includes(id));
   b.textContent = s.phase === 'pick' ? 'Send the rest' : 'Start over'; b.disabled = s.phase === 'pick' && left > 0;
@@ -131,7 +164,7 @@ $('#pause').onclick = () => setPaused(!paused);
 // Opening: the judges sort all 30, then the example leaves marked "booked" and the clinic's list answers. A click ends it at once.
 async function open() {
   if (still.matches) return endOpening();
-  s = start(); const t = ++token; $('#judge').classList.add('busy'); controls('The judges are reading.');
+  s = start(); const t = ++token; $('#judge').classList.add('busy'); controls('Judges are reading.');
   await settle('judge'); if (t !== token) return;
   $('#judge').classList.remove('busy'); exOut = true; await settle('example'); if (t !== token) return;
   tags(); await Promise.all($('#tags').getAnimations({ subtree: true }).map(a => a.finished)).catch(() => {}); if (t !== token) return;
@@ -140,13 +173,21 @@ async function open() {
 function endOpening() { opening = false; exOut = true; token++; setPaused(false); $('#judge').classList.remove('busy'); settle(); tags(); controls(); }
 document.addEventListener('click', e => { if (opening && L && !e.target.closest('#pause')) endOpening(); }, true);
 const go = (next, from) => { note = null; setPaused(false); if (from !== 'move' && $('#stage').getBoundingClientRect().top < -40) $('#station').scrollIntoView(); return act(next, from); };
-$('#send').onclick = () => s.phase === 'pick' ? go(send(s), 'send') : go(start(), 'move');
+$('#send').onclick = () => {
+  if (s.phase === 'pick') return go(send(s), 'send');
+  edits = {}; cur = EX; rules.referrals = false;
+  D = fresh(); at2 = null; $('#heard').textContent = '';
+  $('#how details').open = false;
+  clearTimeout(phoneTimer); $('#phone').classList.remove('ring', 'up');
+  tune(); nurse(); go(start(), 'move');
+  $('#station').scrollIntoView(); el[game[0]].focus({ preventScroll: true });
+};
 $('#lists').onclick = () => s.phase === 'lists' ? go(hideLists(s), 'send') : go(giveLists(s), 'lists');
 $('#next').onclick = () => { $('#tune').scrollIntoView(); $('#h2t').focus({ preventScroll: true }); };
 $('#turn button').onclick = () => { go(giveLists(s), 'lists'); $('#lists').focus({ preventScroll: true }); };
 $('[data-way=random]').onclick = () => go(topUp(s, pick('random', game, { runs, byId, slots: game.length })), 'move');
 // The answer stays up until the visitor's next decision, even if the capsules are still landing.
-$('[data-way=disagree]').onclick = () => { if (doubted.length) return go({ ...s, by: 'random', slots: doubted.slice(0, SLOTS) }, 'move'); note = `Nowhere. All ten runs agreed on all ${cases.length}.`; controls(); };
+$('[data-way=disagree]').onclick = () => { if (doubted.length) return go({ ...s, by: 'random', slots: doubted.slice(0, SLOTS) }, 'move'); note = `No split verdicts. All ten runs made the same send-or-hold decision on each summary.`; controls(); };
 
 /* ---------- a capsule, opened ---------- */
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), row = (k, v) => `<p><b>${k}</b>${esc(v)}</p>`;
@@ -154,13 +195,25 @@ function openPaper(id) {
   const c = byId[id], S = c.sum, raw = (s.phase === 'lists' ? rawLists : rawChart)[id], t = tally(s.phase === 'lists' ? runsL : runs, id), shown = s.phase !== 'pick' || id === EX;
   const mine = s.slots.includes(id), can = s.phase === 'pick' && game.includes(id), group = [nowHeld(), s.phase === 'lists' ? [] : [EX], s.phase === 'sent' ? s.slots : [], s.phase === 'sent' ? out() : [], pile.filter(x => !nowHeld().includes(x))].find(g => g.includes(id)), i = group.indexOf(id), d = $('#paper');
   const mineRuns = (s.phase === 'lists' ? runsL : runs).filter(r => r.id === id), yes = k => { const p = mineRuns.filter(r => r.q[k]).length; return k === 'policy' || k === 'quality' ? t.n - p : p; }, ans = k => { const y = yes(k); return y === t.n ? 'Yes' : y ? `Yes ${y}, no ${t.n - y}` : 'No'; };
-  const votes = `<div class="votes"><span class="dots" aria-hidden="true">${raw.map(r => `<i class="${r[2] ? 'h' : ''}"></i>`).join('')}</span><b>${t.hold ? `${t.hold} of ${t.n} runs said hold.` : `${t.n} of ${t.n} runs said send.`}</b><p>One recorded reason: “${esc(raw[0][4])}”</p><p><b>They answered <a href="${PAPER}">Signal 1's four questions</a>:</b></p><ul>${Q.map((k, n) => `<li>“${questions[n]}” <strong>${ans(k)}</strong></li>`).join('')}</ul></div>`;
+  const groups = [...new Set(raw.map(r => r[0]))].map(model => {
+    const votes = raw.filter(r => r[0] === model), holds = votes.filter(r => r[2]).length;
+    return `<div>${model} 5.6<span class="dots" aria-hidden="true">${votes.map(r => `<i class="${r[2] ? 'h' : ''}"></i>`).join('')}</span><span class="sr">: ${holds} hold, ${votes.length - holds} send.</span></div>`;
+  });
+  const votes = `<div class="votes"><div class="models">${groups.join('')}</div><b>${t.hold ? `${t.hold} of ${t.n} runs said hold.` : `${t.n} of ${t.n} runs said send.`}</b><p>${raw[0][0]}, run ${raw[0][1]}: “${esc(raw[0][4])}”</p><p><b>They answered <a href="${PAPER}">Signal 1's four questions</a>:</b></p><ul>${Q.map((k, n) => `<li>“${questions[n]}” <strong>${ans(k)}</strong></li>`).join('')}</ul></div>`;
   d.innerHTML = `<div class="top"><h2 id="ptitle" tabindex="-1">Patient ${id}, ${c.who}</h2>${group.length > 1 ? `<button class="x" data-go="${group.at(i - 1)}" aria-label="Previous patient">←</button><button class="x" data-go="${group[(i + 1) % group.length]}" aria-label="Next patient">→</button>` : ''}</div>
   <div class="body2" tabindex="0" role="group" aria-label="Summary and chart"><div class="half"><h3>Summary going out</h3>${row('Stay', S.stay)}${row('Allergies', S.allergy)}${row('Tests', S.tests.map(x => `${x.name}: ${x.text}.`).join(' '))}${row('Medicines', S.meds)}${row('Follow-up', S.follow.map(f => `${f.name}: ${f.kind === 'referral' ? 'referral ' + f.state : f.state === 'booked' ? f.date + ', booked' : f.date}${f.extra ? ` (${f.extra})` : ''}.`).join(' '))}${votes}</div>
   <div class="half"><h3>Chart</h3>${row('Reason, allergies', `${c.reason}. ${c.allergy}.`)}${c.notes.map(n => row(`${n[0]}, ${n[1]}`, n[2])).join('')}${row('Results', c.results.map(r => `${r[1]}, ${r[2]}: ${r[3]}`).join(' '))}${row('Medicines', c.meds.map(x => `${x[0]}${x[1] ? ' ' + x[1] : ''} (${x[2]})`).join('; ') || 'None')}${shown ? row('Booking lists', [...c.lists.visits.map(v => `${v[0]}, ${v[1]}: ${v[2]}.`), ...c.lists.referrals.map(r => `${r[0]}: referral ${r[1]}.`)].join(' ') || 'Nothing for this patient.') : '<p><b>Booking lists</b>Hidden from you and the judges. A review means someone checks them.</p>'}</div></div>
   <div class="bot">${can ? `<button class="go" data-pick ${!mine && s.slots.length >= SLOTS ? 'disabled' : ''}>${mine ? 'Take out of review' : s.slots.length >= SLOTS ? 'All five slots are full' : `Review this one (${s.slots.length + 1} of 5)`}</button>` : `<b>${id === EX && s.phase === 'pick' ? 'This one is already out.' : ''}</b>`}<button data-close>Close</button></div>`;
-  d.onclick = e => { const b = e.target.closest('button'); if (e.target === d || b?.hasAttribute('data-close')) d.close(); else if (b?.dataset.go) openPaper(b.dataset.go); else if (b?.hasAttribute('data-pick')) { d.close(); go(toggle(s, id), 'move'); } };
-  d.onclose = () => el[id].focus({ preventScroll: true });
+  // close() returns focus to the opener immediately. After browsing, follow the
+  // current capsule here too, before a queued close event can steal the next Tab.
+  const dismiss = () => { d.close(); el[id].focus({ preventScroll: true }); };
+  d.oncancel = e => { e.preventDefault(); dismiss(); };
+  d.onclick = e => {
+    const b = e.target.closest('button');
+    if (e.target === d || b?.hasAttribute('data-close')) dismiss();
+    else if (b?.dataset.go) openPaper(b.dataset.go);
+    else if (b?.hasAttribute('data-pick')) { dismiss(); go(toggle(s, id), 'move'); }
+  };
   if (!d.open) d.showModal(); $('#ptitle').focus();
 }
 
@@ -169,17 +222,17 @@ $('#asked').onclick = () => { $('#ask').showModal(); $('#asktitle').focus(); };
 $('#ask').onclick = e => { if (e.target === $('#ask') || e.target.closest('[data-close]')) $('#ask').close(); };
 
 /* ---------- the visitor's own check ---------- */
-const rules = { referrals: false }, edits = {}; let cur = errors[0];
+const rules = { referrals: false }; let edits = {}, cur = EX;
 const patient = id => edited(byId[id], edits[id]), stopped = id => smallCheck(patient(id), rules);
 $('#pops').innerHTML = ids.map(id => `<button class="pop" data-id="${id}">${cap(id)}</button>`).join('');
 function tune(full = true) {
   const up = ids.filter(id => stopped(id).length);
   $$('.pop').forEach(b => { const id = b.dataset.id, u = up.includes(id); b.classList.toggle('up', u); b.classList.toggle('edited', !!edits[id]); b.setAttribute('aria-pressed', id === cur); b.setAttribute('aria-label', `Patient ${id}, ${u ? 'stopped' : 'passes'}${edits[id] ? ', edited by you' : ''}`); });
   $('#count').textContent = `The check stops ${up.length} of ${ids.length}.${Object.keys(edits).length ? ` ${Object.keys(edits).length} edited by you.` : ''}`;
-  const c = patient(cur), o = byId[cur], f = o.sum.follow[0], t = editTest(o), was = originalOf(o), hit = stopped(cur), e = edits[cur] || {}, visit = f.kind === 'visit' && f.state === 'booked';
+  const o = byId[cur], f = o.sum.follow[0], t = editTest(o), was = originalOf(o), hit = stopped(cur), e = edits[cur] || {}, visit = f.kind === 'visit' && f.state === 'booked';
   const lists = [['ok', visit ? 'Booked' : 'Referral accepted'], ...(visit ? [['cancelled', 'Cancelled']] : []), ['none', visit ? 'Nothing listed' : 'No referral received']], other = lists.some(x => x[0] === was.list) ? [] : [[was.list, listSays(o)]];
   const tests = [...new Set([was.test, 'final', 'pending'])].map(x => [x, cap1(x)]), opt = (a, v) => a.map(([k, x]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
-  if (full) $('#fields').innerHTML = `<label><b>${cur}'s booking list</b>Summary: ${f.name}, ${promise(o)}.<select data-f="list">${opt([...other, ...lists], e.list ?? was.list)}</select></label><label><b>${cur}'s chart</b>Summary: ${t.name}, result is back.<select data-f="test">${opt(tests, e.test ?? was.test)}</select></label>`;
+  if (full) $('#fields').innerHTML = `<label><b>${cur}'s ${visit ? 'booking' : 'referral'} list</b>Summary: ${f.name}, ${promise(o)}.<select data-f="list">${opt([...other, ...lists], e.list ?? was.list)}</select></label><label><b>${cur}'s chart</b>Summary: ${t.name}, result is back.<select data-f="test">${opt(tests, e.test ?? was.test)}</select></label>`;
   $('#verdict').className = hit.length ? 'stop' : '';
   const say2 = `<strong>${cur}: ${hit.length ? 'stop' : 'send'}.</strong> ${hit.length ? esc(hit.map(h => `${h.what}. Summary: ${h.says}. Record: ${h.record}.`).join(' ')) : `No mismatch in the fields checked.${!rules.referrals && f.state === 'not booked' ? ' It skips “the clinic will call” until you add a rule below.' : ''}`}${edits[cur] ? ' <b>The judges have not rated this edit.</b>' : ''}`;
   if ($('#verdict').dataset.now !== say2) { $('#verdict').dataset.now = say2; $('#verdict').innerHTML = say2; }
@@ -192,7 +245,7 @@ const flags = id => smallCheck(byId[id], rules).length > 0, L10 = id => tally(ru
 const clear = errors.filter(id => L10(id) === 10 && flags(id));
 const loose = pile.filter(id => { const f = byId[id].sum.follow[0]; return f.kind === 'visit' && f.state === 'not booked' && !byId[id].lists.referrals.length; });
 const open5 = [...errors.filter(id => !clear.includes(id)), ...pile.filter(id => flags(id) && !planted[id]), ...loose], fresh = () => desk(clear, open5);
-let D = fresh(), at2 = null;
+let D = fresh(), at2 = null, phoneTimer;
 const twoNames = id => { const f = byId[id].sum.follow[0]; return byId[id].lists.visits.some(v => v[0] === ALIASES[f.name] && v[1] === f.date); };
 const lastNote = c => { const n = [...c.notes].reverse().find(n => /clinic|referral/i.test(n[2])); return `${n[0]}, ${n[1]}: “${n[2].split(/(?<=\.) /).filter(x => /clinic|call|referral|accepted/i.test(x)).join(' ')}”`; };
 const who = id => {
@@ -208,8 +261,12 @@ const found = (id, called) => { const f = byId[id].sum.follow[0], start = f.extr
 const flagText = id => planted[id] ? 'check and judges' : loose.includes(id) ? flags(id) ? 'your rule' : 'nobody' : 'check';
 function nurse() {
   const done = !undecided(D).length, state = id => D.called.includes(id) ? 'called' : D.let.includes(id) ? 'let' : '', five = [...D.agreed, ...D.called], left = callsLeft(D);
-  $('#ways2').textContent = `With the lists, one run in ten passed ${open5[0]}. The check can't tell when one clinic has two names. A nurse has five calls. ${and(clear)} take ${word(clear.length)}. ${cap1(word(SLOTS - clear.length))} are yours. Original records; your edits stay above.`;
-  $('#counter').innerHTML = open5.map(id => `<button data-id="${id}" class="${state(id)}" aria-pressed="${at2 === id}" aria-label="Patient ${id}. Flagged by: ${flagText(id)}${state(id) === 'called' ? '. Called' : state(id) === 'let' ? '. Went out' : ''}">${cap(id)}<span>Flagged by ${flagText(id)}</span></button>`).join('');
+  $('#ways2').textContent = `With the lists, one run in ten passed ${open5[0]}. The check flags clinics listed under another name. A nurse has five calls. ${and(clear)} take ${word(clear.length)}. ${cap1(word(SLOTS - clear.length))} are yours. This part uses the original records, not your edits above.`;
+  $('#counter').innerHTML = open5.map(id => {
+    const flag = `Flagged by ${flagText(id)}`, status = state(id);
+    const label = `${id} ${flag}${status === 'called' ? '. Called' : status === 'let' ? '. Went out' : ''}`;
+    return `<button data-id="${id}" class="${status}" aria-pressed="${at2 === id}" aria-label="${label}">${cap(id)} <span>${flag}</span></button>`;
+  }).join('');
   $('#five').innerHTML = Array.from({ length: SLOTS }, (_, i) => `<span>${five[i] ? cap(five[i], i < clear.length ? 'err' : 'ok') : ''}</span>`).join('');
   $('#five').setAttribute('aria-label', `${five.length} of 5 calls used: patients ${and(five)}`);
   const c = at2 && byId[at2], open = c && undecided(D).includes(at2), rd = rounds[at2];
@@ -219,6 +276,7 @@ function nurse() {
   const g = [['Calls that can fix a visit', D.called.filter(id => !twoNames(id)), 1], ['Calls about a two-name clinic', D.called.filter(twoNames), 1], ['Went out without a call', D.let, 0]].filter(x => x[1].length);
   $('#slip').innerHTML = papers + (done ? `<div class="papers">${g.map(([h, a, k]) => `<div><b>${h}</b><ul>${a.map(id => `<li><strong>${id}</strong> ${found(id, k)}</li>`).join('')}</ul></div>`).join('')}</div>
     <div class="acts"><button data-do="again">Choose again</button></div>
+    <p class="prompt">Signal 1 recommends checking judges against human reviewers. <strong>What records should those reviewers see?</strong></p>
     <blockquote class="q">“When meaningful disagreement emerges, the evaluation criteria, prompts, or underlying model can be refined.” <a href="${PAPER}">Signal 1, LLM-as-a-Judge in Healthcare</a></blockquote>
     <button id="rule" role="switch" aria-checked="${rules.referrals}" data-do="rule"><i></i>Also stop “the clinic will call” when no referral is recorded</button>${rules.referrals ? `<p class="lead">${ruleSays()}</p>` : ''}` : c ? '' : `<p class="hint">Open one. ${cap1(word(left))} calls left.</p>`);
 }
@@ -236,7 +294,7 @@ $('#slip').onclick = e => {
   if (k === 'again') { D = fresh(); at2 = null; } else D = decide(D, at2, k === 'call');
   const done = !undecided(D).length; if (done) at2 = null; nurse(); if (done) show();
   $('#heard').textContent = k === 'again' ? 'Start again. Three calls left.' : `${k === 'call' ? 'Called. ' : 'Went out. '}${found(id, k === 'call')} ${done ? 'All decided. Results are below.' : callsLeft(D) === 1 ? 'One call left. After it, the rest go out.' : `${callsLeft(D)} calls left.`}`;
-  if (k === 'call' && !still.matches) { const p = $('#phone'); p.classList.remove('up'); p.classList.add('ring'); setTimeout(() => { p.classList.remove('ring'); p.classList.add('up'); setTimeout(() => p.classList.remove('up'), 1600); }, 700); }
+  if (k === 'call' && !still.matches) { const p = $('#phone'); clearTimeout(phoneTimer); p.classList.remove('up'); p.classList.add('ring'); phoneTimer = setTimeout(() => { p.classList.remove('ring'); p.classList.add('up'); phoneTimer = setTimeout(() => p.classList.remove('up'), 1600); }, 700); }
   $(done ? '#slip button' : k === 'again' ? '#counter button' : `#counter [data-id="${id}"]`).focus({ preventScroll: true });
 };
 
@@ -247,9 +305,16 @@ const split2 = ids.filter(id => tally(runsL, id).split);
 $('#counts').innerHTML = [
   `${ids.length} made-up patients, ${chartErr.length + listErr.length} with one planted error: ${chartErr.length} contradict the chart, ${listErr.length} only a clinic's list. Sonnet 5.6 and Opus 5.6 each judged every summary five times without the lists and five with: ${runs.length + runsL.length} recorded runs. The same model family wrote the cases.`,
   `Without the lists, all ten runs held ${both(runs, chartErr)} of ${chartErr.length} chart errors and ${both(runs, listErr)} of ${listErr.length} list errors. ${splits(runs) || 'No'} verdicts split. With them: ${both(runsL, chartErr)} of ${chartErr.length} and ${both(runsL, listErr)} of ${listErr.length}. Only ${and(split2)} split. No run held the other ${clean.length}.`,
-  `Round two: a date leak and some wording were fixed, then everything rerun. Some round one findings didn't hold. It measures no real product or hospital.`].map(t => `<p>${t}</p>`).join('');
+  `Round two: a date leak and some wording were fixed, then everything rerun. Some round one findings didn't hold. All records are fictional. Signal 1 wasn't involved. This tests no real product or hospital.`].map(t => `<p>${t}</p>`).join('');
 
-addEventListener('resize', () => { fit(); if (!L || $('#stage').clientWidth < 200 || $('#stage').clientWidth === L.W) return; L = layout(); scene(); if (opening) return endOpening(); settle(); tags(); });
+addEventListener('resize', fit);
+new ResizeObserver(() => {
+  const width = $('#stage').clientWidth;
+  if (!L || width < 200 || width === L.W) return;
+  L = layout(); scene();
+  if (opening) return endOpening();
+  settle(); tags();
+}).observe($('#stage'));
 new ResizeObserver(fit).observe($('#fit'));
 tune(); nurse();
 // Some browsers report a 1px page while loading. Wait for a real width before drawing.
