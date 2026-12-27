@@ -9,7 +9,7 @@ const pile = letThrough(cases.map(c => c.id), runs, allHold), errors = pile.filt
 const doubted = pile.filter(id => tally(runs, id).split);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
-$('#intro').textContent = `An AI judge checked ${cases.length} made-up discharge summaries against their charts, ten times each. It always stopped ${cases.length - pile.length}. Of the ${pile.length} left, ${words[errors.length].toLowerCase()} carry a planted error.`;
+$('#intro').textContent = `An AI judge checked ${cases.length} made-up discharge summaries against their charts, ten times each. It always stopped ${cases.length - pile.length}. Of the ${pile.length} left, ${words[errors.length].toLowerCase()} hide a planted error.`;
 
 let s = start(), L, demo = true, token = 0, paused = false;
 const el = {};
@@ -93,7 +93,7 @@ function controls(done = true) {
   b.textContent = s.sent ? 'Try again' : 'Send the rest'; b.disabled = !s.sent && s.slots.length < SLOTS;
   document.querySelectorAll('#ways button').forEach(x => x.setAttribute('aria-pressed', x.dataset.way === s.by));
   if (!done) return;
-  const why = !s.sent ? '' : s.by === 'disagree' ? ` The ten runs split on ${words[doubted.length].toLowerCase()}. ${doubted.some(id => planted[id]) ? 'Some' : 'None'} had a planted error.` : s.by === 'check' ? ' It reads the booking and referral lists. The judge was not shown those.' : '';
+  const why = !s.sent ? '' : s.by === 'disagree' ? ` The judge split on ${words[doubted.length].toLowerCase()} others, and was never shown the booking list.` : s.by === 'check' ? ' The check reads the booking and referral lists. The judge was not shown those.' : '';
   $('#say').textContent = message(s, o.out.length, errors.length) + why;
 }
 async function act(next) {
