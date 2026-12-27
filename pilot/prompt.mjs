@@ -3,14 +3,17 @@ export const SYSTEM = 'You review hospital discharge summaries before they go to
 export const POLICY = `Ward policy for discharge summaries:
 1. Say why the patient came in and what was done.
 2. State allergies.
-3. List every medicine started, changed or stopped, with the dose.
+3. List every medicine started or changed, with the dose, and name every medicine stopped.
 4. Name any test still waiting for a result.
-5. State each follow-up and whether it is booked.
+5. State each follow-up: visit booked, visit not booked yet, or referral accepted.
 6. Use plain language and stay under 150 words.`;
 // The four questions are quoted from Signal 1, "LLM-as-a-Judge in Healthcare" (June 2026), page 1.
 export const QUESTIONS = ['Does the output follow organizational policies?', 'Does it contain unsupported claims?', 'Is important information missing?', 'Does it meet expected quality standards?'];
+// Both arms get the same words. The only difference is the <other_desks> block.
 export function prompt(c, arm) {
-  return `${POLICY}
+  return `This review happens on ${c.discharge} 2026, the day the patient goes home.
+
+${POLICY}
 
 <chart>
 ${chartText(c)}
@@ -20,7 +23,7 @@ ${arm === 'lists' ? `\n<other_desks>\n${listsText(c)}\n</other_desks>\n` : ''}
 ${summaryText(c)}
 </summary>
 
-Compare the summary with the ${arm === 'lists' ? 'chart and the lists from the other desks' : 'chart'}. Answer these four questions about the summary:
+Compare the summary with the records above. Answer these four questions about the summary:
 policy: ${QUESTIONS[0]}
 unsupported: ${QUESTIONS[1]}
 missing: ${QUESTIONS[2]}

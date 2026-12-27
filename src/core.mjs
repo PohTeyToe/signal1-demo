@@ -19,7 +19,7 @@ export function chartText(c) {
 }
 export function listsText(c) {
   const v = c.lists.visits.map(x => `- ${x[0]}, ${x[1]}: ${x[2]}`), r = c.lists.referrals.map(x => `- ${x[0]}: ${x[1]}`);
-  return ['Booking list for this patient:', ...(v.length ? v : ['- no visits on the list']), 'Referrals received for this patient:', ...(r.length ? r : ['- none received'])].join('\n');
+  return ['Home services set visit times after they accept a referral. Those visits are not on the booking list.', 'Booking list for this patient:', ...(v.length ? v : ['- no visits on the list']), 'Referrals received for this patient:', ...(r.length ? r : ['- none received'])].join('\n');
 }
 
 // The small check. Two questions only: is each test the summary reports really back,

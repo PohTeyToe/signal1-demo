@@ -17,7 +17,7 @@ function parse(t) {
 }
 const ask = ({ c, run }) => new Promise(res => {
   const t0 = Date.now(); let out = '', err = '';
-  const p = spawn('claude', ['-p', '--model', model, '--system-prompt', SYSTEM, '--tools', '', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+  const p = spawn('claude', ['-p', '--model', model, '--system-prompt', SYSTEM, '--tools', '', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json'], { cwd, env: { ...process.env, CLAUDE_CODE_DISABLE_CURRENT_DATE: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
   const timer = setTimeout(() => p.kill(), 120000);
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
   p.on('close', () => { clearTimeout(timer); let o = {}; try { o = JSON.parse(out); } catch {}
