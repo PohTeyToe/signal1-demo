@@ -1,15 +1,15 @@
 import { cases, planted, runs as raw } from './data.js';
-import { tally, letThrough, pick, outcome, smallCheck } from './core.js';
+import { tally, letThrough, allHold, pick, outcome, smallCheck } from './core.js';
 import { SLOTS, start, toggle, fill, send, message } from './state.js';
 const $ = s => document.querySelector(s);
 const byId = Object.fromEntries(cases.map(c => [c.id, c]));
 const Q = ['policy', 'unsupported', 'missing', 'quality'];
 const runs = Object.entries(raw).flatMap(([id, rs]) => rs.map(r => ({ id, verdict: r[2] ? 'hold' : 'send', q: Object.fromEntries(Q.map((k, i) => [k, r[3][i] === '1'])) })));
-const pile = letThrough(cases.map(c => c.id), runs), errors = pile.filter(id => planted[id]);
+const pile = letThrough(cases.map(c => c.id), runs, allHold), errors = pile.filter(id => planted[id]);
 const doubted = pile.filter(id => tally(runs, id).split);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
-$('#intro').textContent = `An AI judge checked ${cases.length} made-up discharge summaries against their charts, ten times each. It let ${pile.length} through. ${words[errors.length]} still carry a planted error.`;
+$('#intro').textContent = `An AI judge checked ${cases.length} made-up discharge summaries against their charts, ten times each. It always stopped ${cases.length - pile.length}. Of the ${pile.length} left, ${words[errors.length].toLowerCase()} carry a planted error.`;
 
 let s = start(), L, demo = true, token = 0, paused = false;
 const el = {};
@@ -22,14 +22,14 @@ for (const id of pile) {
 }
 function peek(id) {
   const c = byId[id], f = c.sum.follow[0], t = tally(runs, id);
-  $('#peek').textContent = `${id}: ${f.name}, ${f.kind === 'referral' ? 'referral accepted' : f.state === 'booked' ? `${f.date}, booked` : 'not booked yet'}. ${t.n - t.hold} of ${t.n} runs said send.`;
+  $('#peek').textContent = `${id}: ${f.name}, ${f.kind === 'referral' ? 'referral accepted' : f.state === 'booked' ? `${f.date}, booked` : 'not booked yet'}. ${t.n - t.hold} of ${t.n} said send.`;
 }
 function layout() {
   const W = $('#stage').clientWidth, m = W < 761, H = $('#stage').clientHeight;
-  const cw = m ? 40 : 56, ch = m ? 74 : 104, cols = m ? 7 : 10, gx = m ? (W - 52) / 7 : 68, x0 = m ? 46 : 196, y0 = m ? 110 : 226, gy = m ? 78 : 122;
+  const cw = m ? 40 : 56, ch = m ? 74 : 104, cols = m ? 7 : 11, gx = m ? (W - 52) / 7 : 63, x0 = m ? 46 : 196, y0 = m ? 103 : 226, gy = m ? 78 : 122;
   const pipe = { x: m ? 22 : 104, y: m ? 26 : 56, r: m ? 17 : 34, mouth: m ? 330 : 455 };
   const home = Object.fromEntries(pile.map((id, i) => [id, { x: x0 + (i % cols) * gx + (gx - cw) / 2, y: y0 + Math.floor(i / cols) * gy, a: 0 }]));
-  const sx = m ? 14 : W - 480, sg = m ? (W - 28) / 5 : 86, sy = m ? 359 : 356;
+  const sx = m ? 14 : W - 480, sg = m ? (W - 28) / 5 : 86, sy = m ? 350 : 356;
   const slot = Array.from({ length: SLOTS }, (_, i) => ({ x: sx + i * sg + (sg - cw) / 2, y: sy, a: 0 }));
   const park = errors.map((_, i) => ({ x: (m ? 62 : 330) + i * (m ? 116 : Math.min(340, (W - 480) / 2.6)) + (m ? 34 : 80), y: pipe.y }));
   return { W, H, m, cw, ch, cols, gx, x0, y0, gy, pipe, home, slot, park, sx, sg, sy };
@@ -67,7 +67,7 @@ function draw(animate = true) { // move everything to its place for the state
   for (const id of pile) {
     const from = here(id), to = place(id), b = el[id], inSlot = s.slots.includes(id); live.get(id)?.cancel();
     b.style.transform = tf(to); b.style.width = L.cw + 'px'; b.style.height = L.ch + 'px';
-    b.className = 'carrier' + (s.sent && inSlot ? (planted[id] ? ' err' : ' ok') : '');
+    b.className = 'carrier' + (doubted.includes(id) ? ' split' : '') + (s.sent && inSlot ? (planted[id] ? ' err' : ' ok') : '');
     b.setAttribute('aria-pressed', inSlot); b.setAttribute('aria-label', `Patient ${id}, ${byId[id].reason}${inSlot ? ', in a review slot' : ''}${s.sent && !inSlot ? (planted[id] ? ', went out with a planted error' : ', went out, no error') : ''}`);
     b.tabIndex = s.sent && !inSlot && !planted[id] ? -1 : 0;
     if (s.sent && !inSlot && !animate && planted[id]) b.classList.add('err');
@@ -93,7 +93,7 @@ function controls(done = true) {
   b.textContent = s.sent ? 'Try again' : 'Send the rest'; b.disabled = !s.sent && s.slots.length < SLOTS;
   document.querySelectorAll('#ways button').forEach(x => x.setAttribute('aria-pressed', x.dataset.way === s.by));
   if (!done) return;
-  const why = !s.sent ? '' : s.by === 'disagree' ? ` Its runs disagreed on ${doubted.length} of these ${pile.length}${doubted.some(id => planted[id]) ? '' : ', all fine'}.` : s.by === 'check' ? ' It reads the booking list. The judge never saw that.' : '';
+  const why = !s.sent ? '' : s.by === 'disagree' ? ` The ten runs split on ${words[doubted.length].toLowerCase()}. ${doubted.some(id => planted[id]) ? 'Some' : 'None'} had a planted error.` : s.by === 'check' ? ' It reads the booking and referral lists. The judge was not shown those.' : '';
   $('#say').textContent = message(s, o.out.length, errors.length) + why;
 }
 async function act(next) {

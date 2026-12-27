@@ -10,7 +10,7 @@ export function toggle(s, id) {
 export const fill = (ids, by) => ({ slots: ids.slice(0, SLOTS), sent: false, by });
 export const send = s => ({ ...s, sent: true });
 export function message(s, out, total) {
-  if (!s.sent) { const left = SLOTS - s.slots.length; return left ? `Pick ${left} more to review.` : 'Five picked. Send the rest.'; }
+  if (!s.sent) { const left = SLOTS - s.slots.length; return left === SLOTS ? 'Pick five to review. Yellow means the ten runs split.' : left ? `Pick ${left} more to review.` : 'Five picked. Send the rest.'; }
   if (!out) return `All ${total} planted errors stopped.`;
   return `${out} of ${total} planted errors would go out unreviewed.`;
 }

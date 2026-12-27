@@ -51,7 +51,10 @@ export function tally(runs, id) {
   const splitQ = ['policy', 'unsupported', 'missing', 'quality'].filter(k => { const n = rs.filter(r => r.q[k]).length; return n > 0 && n < rs.length; }).length;
   return { n: rs.length, hold, split: Math.min(hold, rs.length - hold), splitQ, held: rs.length > 0 && hold / rs.length >= RUNS_TO_HOLD };
 }
-export const letThrough = (ids, runs) => ids.filter(id => !tally(runs, id).held);
+// Two holding rules. halfHold was the plan. allHold is what the page uses: see the note at the end of pilot/PLAN.md.
+export const halfHold = t => t.held;
+export const allHold = t => t.n > 0 && t.hold === t.n;
+export const letThrough = (ids, runs, rule = halfHold) => ids.filter(id => !rule(tally(runs, id)));
 
 // Which summaries a strategy opens, from the pile the judge let through. rand: () => [0,1)
 export function pick(strategy, pile, { runs, byId, rand = Math.random, slots = 5 }) {

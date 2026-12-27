@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { cases } from '../data/cases.mjs'; import { planted } from '../data/planted.mjs';
-import { smallCheck, tally, letThrough, pick, outcome, rng, summaryText, chartText } from '../src/core.mjs';
+import { smallCheck, tally, letThrough, pick, outcome, rng, allHold, summaryText, chartText } from '../src/core.mjs';
 import { prompt } from '../pilot/prompt.mjs';
 const byId = Object.fromEntries(cases.map(c => [c.id, c]));
 const mk = (id, holds, n = 10) => Array.from({ length: n }, (_, i) => ({ id, verdict: i < holds ? 'hold' : 'send', q: { policy: false, unsupported: i < holds, missing: false, quality: false } }));
@@ -11,3 +11,4 @@ test('the small check flags exactly these seven, two of them false alarms', () =
 test('changing one field changes the check', () => { const c = structuredClone(byId['05']); c.lists.visits = [['Lung clinic', '23 Nov', 'booked']]; assert.equal(smallCheck(c).length, 0); const d = structuredClone(byId['01']); d.results[1][2] = 'pending'; assert.equal(smallCheck(d)[0].what, 'Blood culture'); });
 test('tally: half or more holds means held', () => { assert.equal(tally(mk('x', 5), 'x').held, true); assert.equal(tally(mk('x', 4), 'x').held, false); assert.equal(tally(mk('x', 4), 'x').split, 4); assert.equal(tally(mk('x', 10), 'x').split, 0); });
 test('strategies open five from the pile', () => { const runs = [...mk('01', 0), ...mk('02', 3), ...mk('05', 0), ...mk('03', 10), ...mk('04', 1), ...mk('06', 0), ...mk('08', 0)]; const pile = letThrough(['01', '02', '03', '04', '05', '06', '08'], runs); assert.ok(!pile.includes('03')); for (const s of ['random', 'disagree', 'check']) assert.equal(new Set(pick(s, pile, { runs, byId, rand: rng(1) })).size, 5); assert.deepEqual(pick('disagree', pile, { runs, byId, rand: rng(1) }).slice(0, 2), ['02', '04']); assert.ok(pick('check', pile, { runs, byId, rand: rng(1) }).includes('05')); assert.deepEqual(outcome(['05'], pile, planted), { caught: ['05'], out: [] }); assert.deepEqual(outcome(['01'], pile, planted).out, ['05']); });
+test('the page holds only unanimous holds', () => { const runs = [...mk('01', 10), ...mk('02', 9), ...mk('03', 5), ...mk('04', 0)]; assert.deepEqual(letThrough(['01', '02', '03', '04'], runs, allHold), ['02', '03', '04']); assert.deepEqual(letThrough(['01', '02', '03', '04'], runs), ['04']); });
