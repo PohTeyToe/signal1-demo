@@ -13,6 +13,19 @@ Everything is made up: no real patients, staff or hospitals. It makes no claim a
 - Changes made after seeing the main runs are listed at the end of `pilot/PLAN.md`. Counts under both holding rules are in `pilot/results.json`.
 - The cases, code and copy were written with Claude, the same family as the judges.
 
+## What came out
+
+600 runs, all readable.
+
+| | Chart only | Chart and lists |
+|---|---|---|
+| Planted errors visible in the chart, held by all ten runs | 9 of 9 | 9 of 9 |
+| Planted errors only on another desk's list, held by all ten runs | 0 of 3 (all ten said send) | 3 of 3 |
+| Summaries with a split vote | 5 of 30, none with a planted error | 3 of 30, none with a planted error |
+| Clean summaries held by all ten runs | 0 of 18 | 2 of 18 |
+
+The small check stops the same three but also flags two clean summaries whose clinic goes by another name. The judge, given the lists, passed both of those.
+
 ## Run it
 
     npm run build    # raw runs to counts and page data
