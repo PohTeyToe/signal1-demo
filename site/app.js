@@ -95,7 +95,19 @@ function place(id) {
   return planted[id] ? at(L.park[errors.indexOf(id)], L.pipe.y, 90) : at(innerWidth + 120, L.pipe.y, 90);
 }
 const live = new Map(), tfm = to => new DOMMatrix(tf(to)).toString();
-function run(node, frames, opt) { const a = node.animate(frames, { fill: 'backwards', easing: 'cubic-bezier(.3,.7,.2,1)', ...opt }); if (paused) { a.pause(); frozen.push(a); } return a; }
+// Track station motion through pauses, cancellations and the last tag landing.
+const motion = new Set();
+function run(node, frames, opt) {
+  const a = node.animate(frames, { fill: 'backwards', easing: 'cubic-bezier(.3,.7,.2,1)', ...opt });
+  motion.add(a); $('#pause').disabled = false;
+  const done = () => {
+    motion.delete(a);
+    if (!motion.size) { setPaused(false); $('#pause').disabled = true; }
+  };
+  a.finished.then(done, done);
+  if (paused) { a.pause(); frozen.push(a); }
+  return a;
+}
 const label = id => { const c = byId[id], h = nowHeld().includes(id), t = tally(s.phase === 'lists' ? runsL : runs, id); return `Patient ${id}, ${c.reason}. ${h ? 'Held by the judges' : s.slots.includes(id) ? s.phase === 'sent' && planted[id] ? 'Caught by your review' : 'In a review slot' : s.phase === 'sent' || (id === EX && exOut && s.phase === 'pick') ? 'Went out with a planted error' : t.split ? `${t.hold} of ${t.n} runs held it` : 'Passed by the judges'}`; };
 function settle(from) { // put every capsule where the state says, then animate from where it was
   const jobs = [], leaving = pile.filter(id => s.phase === 'sent' && !s.slots.includes(id)).sort((a, b) => out().includes(a) - out().includes(b) || (out().includes(a) ? b - a : 0)).filter(id => id !== EX), isOut = id => id === EX ? exOut && s.phase !== 'lists' : s.phase === 'sent' && !s.slots.includes(id) && !!planted[id]; // errors last, furthest first
@@ -119,9 +131,9 @@ function tags() {
   const rack = $('#tags'), pickPhase = s.phase === 'pick', show = pickPhase ? (exOut ? [EX] : []) : errors;
   rack.replaceChildren();
   // On phones, let the cards and the message share one flow in the empty rack.
-  // When the capsules return, give the cards their own row below the drawing.
+  // When the capsules return, show the next action before the cards.
   if (L.m && s.phase === 'sent') $('#turn').prepend(rack);
-  else if (L.m && s.phase === 'lists') $('#say').after(rack);
+  else if (L.m && s.phase === 'lists') $('#next').after(rack);
   else $('#carriers').after(rack);
   show.forEach((id, k) => {
     const c = byId[id], f = c.sum.follow[0], d = document.createElement('div'), w = L.tagWidth, r = smallCheck(c)[0].record, x = L.park[k];
@@ -134,15 +146,18 @@ function tags() {
     rack.append(d); if (!still.matches) run(d, [{ transform: 'rotate(-7deg)', opacity: 0 }, { transform: 'rotate(4deg)', opacity: 1, offset: .5 }, { transform: 'none' }], { duration: 600, delay: k * 120 });
   });
 }
-const POINT = `All ten runs held the ${word(held.filter(id => planted[id]).length)} errors visible in the charts. All ten said send on the ${word(errors.length)} visible only on the lists.`;
+const POINT = `All ten runs held the ${word(held.filter(id => planted[id]).length)} errors the charts showed and missed the other ${word(errors.length)}. Agreement can't show where the errors are.`;
 function controls(msg) {
   const left = SLOTS - s.slots.length, n = out().length, e = hidden.length, b = $('#send'), on = s.phase === 'lists', sw = $('#lists'), full = errors.filter(id => tally(runsL, id).hold === 10), part = errors.filter(id => !full.includes(id));
   b.textContent = s.phase === 'pick' ? 'Send the rest' : 'Start over'; b.disabled = s.phase === 'pick' && left > 0;
-  $$('#ways button').forEach(x => { x.disabled = s.phase !== 'pick' || (x.dataset.way === 'random' && !left); });
+  b.classList.toggle('go', s.phase === 'pick');
+  $$('#ways button').forEach(x => { x.disabled = s.phase !== 'pick'; });
+  // Native disabled would drop focus just as the last slot fills.
+  $('[data-way=random]').setAttribute('aria-disabled', !left || s.phase !== 'pick');
   $('#ways').hidden = on; $('#next').hidden = !on; $('#judge').classList.toggle('lists', on);
   sw.disabled = s.phase === 'pick'; sw.setAttribute('aria-checked', on); sw.setAttribute('aria-label', s.phase === 'pick' ? 'Booking lists: hidden. Send the rest first.' : 'Booking lists shown to the judges'); $('#lists i').textContent = s.phase === 'pick' ? 'Booking lists: hidden' : 'Show booking lists';
   $('#say').textContent = msg ?? (s.phase === 'pick' ? note ?? (left === SLOTS ? 'Open a capsule.' : left ? `Pick ${word(left)} more.` : 'Five picked. Send the rest.')
-    : on ? `Same judges, same prompt. All ten runs now hold ${and(full)}. ${part.map(id => `${cap1(word(tally(runsL, id).hold))} hold ${id}, but only ten of ten keeps one back.`).join(' ')}` : n ? `${n} of the other ${e} planted errors would go out unreviewed.` : `You caught the other ${word(e)}. Only ${EX} got out.`);
+    : on ? `Same judges, same questions, plus the lists. All ten runs now hold ${and(full)}. ${part.map(id => `${cap1(word(tally(runsL, id).hold))} of ten runs hold ${id}. One would still have sent it.`).join(' ')}` : n ? `${n} of the other ${e} planted errors would go out unreviewed.` : `You caught the other ${word(e)}. Only ${EX} got out.`);
   const done = s.phase === 'sent' && msg === undefined;
   if (done) $('#say').insertAdjacentHTML('beforeend', `<span class="sr"> ${POINT} Next: show them the booking lists.</span>`);
   $('#turn').hidden = !done; $('#turn p').textContent = POINT;
@@ -161,6 +176,12 @@ function setPaused(v) {
   frozen.forEach(a => { if (a.playState !== 'paused') return; a.currentTime >= a.effect.getComputedTiming().endTime ? a.finish() : a.play(); }); frozen = [];
 }
 $('#pause').onclick = () => setPaused(!paused);
+still.addEventListener('change', () => {
+  if (!still.matches) return;
+  setPaused(false);
+  for (const a of motion) if (a.playState !== 'idle') a.finish();
+  $('#pause').disabled = true;
+});
 // Opening: the judges sort all 30, then the example leaves marked "booked" and the clinic's list answers. A click ends it at once.
 async function open() {
   if (still.matches) return endOpening();
@@ -185,7 +206,10 @@ $('#send').onclick = () => {
 $('#lists').onclick = () => s.phase === 'lists' ? go(hideLists(s), 'send') : go(giveLists(s), 'lists');
 $('#next').onclick = () => { $('#tune').scrollIntoView(); $('#h2t').focus({ preventScroll: true }); };
 $('#turn button').onclick = () => { go(giveLists(s), 'lists'); $('#lists').focus({ preventScroll: true }); };
-$('[data-way=random]').onclick = () => go(topUp(s, pick('random', game, { runs, byId, slots: game.length })), 'move');
+$('[data-way=random]').onclick = e => {
+  if (e.currentTarget.getAttribute('aria-disabled') === 'true') return;
+  go(topUp(s, pick('random', game, { runs, byId, slots: game.length })), 'move');
+};
 // The answer stays up until the visitor's next decision, even if the capsules are still landing.
 $('[data-way=disagree]').onclick = () => { if (doubted.length) return go({ ...s, by: 'random', slots: doubted.slice(0, SLOTS) }, 'move'); note = `No split verdicts. All ten runs made the same send-or-hold decision on each summary.`; controls(); };
 
@@ -283,7 +307,7 @@ function nurse() {
 // What the extra rule changes, on the original records and on the visitor's edits, counted separately.
 function ruleSays() {
   const plain = cases.filter(c => smallCheck(c).length).length, add = ruleAdds(cases), mine = Object.keys(edits), my = ruleAdds(mine.map(patient));
-  return `On the original records, it adds ${and(add)}: ${plain} stops become ${plain + add.length}.${mine.length ? ` On your edits, it adds ${my.length ? and(my) : 'none'}.` : ''}`;
+  return `On the original records, it adds ${and(add)}: ${plain} stops become ${plain + add.length}.${mine.length ? ` Among the records you edited, it adds ${my.length ? and(my) : 'none'}.` : ''}`;
 }
 const show = () => $('#slip').scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
 $('#counter').onclick = e => { const b = e.target.closest('button'); if (!b) return; at2 = b.dataset.id; nurse(); $(`#counter [data-id="${at2}"]`).focus({ preventScroll: true }); show();
@@ -304,6 +328,7 @@ const both = (r, a) => a.filter(id => ends(r).includes(id)).length;
 const split2 = ids.filter(id => tally(runsL, id).split);
 $('#counts').innerHTML = [
   `${ids.length} made-up patients, ${chartErr.length + listErr.length} with one planted error: ${chartErr.length} contradict the chart, ${listErr.length} only a clinic's list. Sonnet 5.6 and Opus 5.6 each judged every summary five times without the lists and five with: ${runs.length + runsL.length} recorded runs. The same model family wrote the cases.`,
+  `This page holds a summary only when all ten runs say hold, while the original plan required at least half.`,
   `Without the lists, all ten runs held ${both(runs, chartErr)} of ${chartErr.length} chart errors and ${both(runs, listErr)} of ${listErr.length} list errors. ${splits(runs) || 'No'} verdicts split. With them: ${both(runsL, chartErr)} of ${chartErr.length} and ${both(runsL, listErr)} of ${listErr.length}. Only ${and(split2)} split. No run held the other ${clean.length}.`,
   `Round two: a date leak and some wording were fixed, then everything rerun. Some round one findings didn't hold. All records are fictional. Signal 1 wasn't involved. This tests no real product or hospital.`].map(t => `<p>${t}</p>`).join('');
 

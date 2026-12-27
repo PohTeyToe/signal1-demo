@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two AI judges said send. No visit was booked.</title>
-<meta name="description" content="Without the booking and referral lists, two AI judges agreed on every send-or-hold verdict for 30 made-up discharge summaries. Both missed the same three errors.">
-<meta property="og:type" content="website"><meta property="og:title" content="Two AI judges said send. No visit was booked."><meta property="og:description" content="Without the booking and referral lists, two AI judges agreed on every send-or-hold verdict for 30 made-up discharge summaries. Both missed the same three errors.">
+<meta name="description" content="Without the clinic's booking lists, two AI judges agreed on every send-or-hold verdict for 30 made-up discharge summaries. Agreement couldn't show where the errors were.">
+<meta property="og:type" content="website"><meta property="og:title" content="Two AI judges said send. No visit was booked."><meta property="og:description" content="Without the clinic's booking lists, two AI judges agreed on every send-or-hold verdict for 30 made-up discharge summaries. Agreement couldn't show where the errors were.">
 <meta property="og:url" content="https://signal1-demo.vercel.app/"><meta property="og:image" content="https://signal1-demo.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="627"><meta property="og:image:alt" content="A tube station. Capsule 05 goes out marked booked. The clinic's list says nothing booked."><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,"><link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"></head>
 <body>
@@ -11,7 +11,7 @@
   <div id="fit">
   <header>
    <h1 id="h1">Two AI judges said send. <span>No visit was booked.</span></h1>
-   <p id="intro">Each judged 30 made-up discharge summaries five times. Without lists, verdicts never split. Review five. Find two more.</p>
+   <p id="intro">Two AI judges each read 30 made-up discharge summaries five times. They never saw the clinic's booking lists. All ten runs agreed, so nothing flagged the errors. Review five and find the other two.</p>
   </header>
   <div id="stage">
    <svg id="scene" aria-hidden="true"></svg>
@@ -31,9 +31,9 @@
   <div id="controls" tabindex="-1">
    <p id="say" role="status"></p>
    <div id="ways" role="group" aria-label="Fill the five for me"><button data-way="disagree">Where they wavered</button><button data-way="random">At random</button></div>
-   <button id="next" hidden>Next: change a record</button>
+   <button id="next" class="go" hidden>Next: change a record</button>
    <button id="send" class="go">Send the rest</button>
-   <button id="pause">Pause</button>
+   <button id="pause" disabled>Pause</button>
   </div>
   <p class="made"><a href="https://github.com/PohTeyToe/signal1-demo">By Abdallah Safi.</a> Signal 1 didn't ask for this.</p>
   <noscript><p class="made">The rest of this page needs JavaScript.</p></noscript>
@@ -52,6 +52,7 @@
  <section id="nurse" aria-labelledby="h2n">
   <h2 id="h2n">Two ways to be wrong</h2>
   <p class="lead" id="ways2"></p>
+  <p class="flip">With lists, 10 and 24 each went from 10/10 holds in round one to 0/10 in round two. We can't separate the effects of two wording changes.</p>
   <div id="ward">
    <div id="calls"><svg id="phone" viewBox="0 0 220 150" aria-hidden="true"><path d="M38 72h144l22 62q3 12-10 12H26q-13 0-10-12z" fill="#ff744e" stroke="#17133f" stroke-width="3"/><rect x="78" y="82" width="64" height="50" rx="8" fill="#fffdf7" stroke="#17133f" stroke-width="3"/><g fill="#414abe"><circle cx="93" cy="94" r="4.5"/><circle cx="110" cy="94" r="4.5"/><circle cx="127" cy="94" r="4.5"/><circle cx="93" cy="107" r="4.5"/><circle cx="110" cy="107" r="4.5"/><circle cx="127" cy="107" r="4.5"/><circle cx="93" cy="120" r="4.5"/><circle cx="110" cy="120" r="4.5"/><circle cx="127" cy="120" r="4.5"/></g><path d="M60 72V58M160 72V58" stroke="#17133f" stroke-width="9"/><path id="handset" d="M14 40Q14 14 44 14H176Q206 14 206 40V54Q206 62 198 62H172Q164 62 164 54V46H56V54Q56 62 48 62H22Q14 62 14 54Z" fill="#414abe" stroke="#17133f" stroke-width="3" stroke-linejoin="round"/></svg><div id="five" role="img"></div></div>
    <div id="counter" role="group" aria-label="Five patients to decide on"></div>

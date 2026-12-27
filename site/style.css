@@ -13,7 +13,8 @@ a{color:inherit}
 .made{font-size:14px}
 #controls button,#turn button,#slip button,#paper button{min-height:46px;padding:0 18px;border-radius:12px;border:2px solid var(--navy);background:#fff;box-shadow:0 4px 0 var(--navy)}
 #controls button:active,#turn button:active,#slip button:active,#paper button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
-button:disabled{background:#ece9ee!important;color:#5b5876;box-shadow:none!important;cursor:default}
+button:disabled,button[aria-disabled=true]{background:#ece9ee!important;color:#5b5876;cursor:default}
+button:disabled,button[aria-disabled=true]:not(:focus-visible){box-shadow:none!important}
 button.go{background:var(--coral)!important}button.go:disabled{background:#f3e6e0!important}
 /* station */
 #station{background:linear-gradient(100deg,#e9f9f2 0,#d3f1e5 55%,#8fdcbf 100%);overflow:hidden}
@@ -72,7 +73,9 @@ header,#controls,#station .made{padding-inline:56px}
 #five{display:flex;gap:9px;justify-content:center;background:var(--indigo);border:3px solid var(--navy);border-radius:16px;padding:9px;margin-top:8px}
 #five span{width:42px;height:64px;border:2px dashed #cfd6ff;border-radius:10px;display:grid;place-items:center;padding:4px}
 #five svg{height:52px;width:28px}
-#slip{margin-top:26px!important;min-height:250px}
+#slip{margin-top:26px!important}
+#nurse:has(.hint){padding-bottom:32px}
+.flip{margin-top:12px;font-weight:700}
 .papers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .papers.two{grid-template-columns:1fr 1fr;margin:12px 0}.rounds{margin-top:18px}.rounds summary{font-weight:700;cursor:pointer;min-height:32px}.papers+.papers,.acts+.papers{margin-top:22px}
 .papers div{background:var(--paper);border-radius:6px;padding:14px 18px 18px;box-shadow:0 5px 14px #17133f24;border-top:6px solid var(--lilac)}
