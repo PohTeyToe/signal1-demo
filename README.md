@@ -1,8 +1,8 @@
-# You can review five. Which five?
+# All ten runs said send. Nothing was booked.
 
 A small static page. Thirty made-up discharge summaries, each with a made-up chart. Twelve carry one planted error. A language model judged every summary ten times. You have five reviews to spend on what is left.
 
-Everything is made up: no real patients, staff or hospitals. It makes no claim about clinical performance. Signal 1 did not ask for this and is not involved, and it says nothing about how their product behaves.
+Everything is made up: no real patients, staff or hospitals. It makes no claim about clinical performance. Signal 1 did not ask for this and is not involved, and this says nothing about how their product behaves.
 
 ## How the runs were made
 
@@ -24,9 +24,9 @@ Round two, 600 runs, all readable. Rules were fixed first, in `pilot/PLAN.md`.
 | Summaries with a split verdict | 0 of 30 | 1 of 30 (23, which has a planted error) |
 | Summaries without a planted error, held by any run | 0 of 18 | 0 of 18 |
 
-The small check stops 05, 13 and 23, and also stops 08 and 21, where the clinic goes by another name.
+The small check is ordinary code. It stops five planted errors (03, 05, 11, 13, 23), and also 08 and 21, where the clinic goes by another name.
 
-Round one, before the wording fixes: 5 of 30 split without the lists, none with a planted error. With the lists all three hidden errors were held by all ten runs, and so were 10 and 24, which have no planted error. That result did not survive the rerun.
+Round one had a date leak and some unfair wording. Both were fixed and everything was rerun, and some round one findings did not hold: `pilot/results-v1.json` has them.
 
 ## Run it
 
@@ -34,6 +34,6 @@ Round one, before the wording fixes: 5 of 30 split without the lists, none with 
     npm run serve    # http://127.0.0.1:4173
     npm test         # scoring and page logic
 
-Browser check, with the page being served: `PW=<path to playwright-core> node test/shots.mjs`
+Browser check, with the page being served: `PW=<path to playwright-core> AXE=<path to axe.min.js> node test/shots.mjs`. It also recounts the raw runs and compares them with the numbers on the page.
 
 Font: Manrope, SIL Open Font License.
