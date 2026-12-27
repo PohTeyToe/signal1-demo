@@ -24,7 +24,9 @@ export function listsText(c) {
 
 // The small check. Two questions only: is each test the summary reports really back,
 // and is each visit or referral it promises really on the other desk's list?
-export function smallCheck(c) {
+// The visitor can add two rules: treat known other names as the same clinic, and stop a promised call when the clinic has no referral.
+export const ALIASES = { 'Heart failure clinic': 'Cardiac function clinic', 'Heart rhythm clinic': 'Arrhythmia clinic' };
+export function smallCheck(c, { aliases = false, referrals = false } = {}) {
   const out = [];
   for (const t of c.sum.tests) {
     if (t.state !== 'back') continue;
@@ -33,9 +35,10 @@ export function smallCheck(c) {
   }
   for (const f of c.sum.follow) {
     if (f.kind === 'visit' && f.state === 'booked') {
-      const v = c.lists.visits.find(x => x[0] === f.name && x[1] === f.date);
+      const v = c.lists.visits.find(x => (x[0] === f.name || (aliases && x[0] === ALIASES[f.name])) && x[1] === f.date);
       if (!v || v[2] !== 'booked') out.push({ what: f.name, says: `booked ${f.date}`, record: v ? v[2] : 'nothing booked under that name' });
     }
+    if (referrals && f.kind === 'visit' && f.state === 'not booked' && !c.lists.referrals.some(x => x[0] === f.name)) out.push({ what: f.name, says: 'the clinic will call', record: 'no referral received' });
     if (f.kind === 'referral' && f.state === 'accepted') {
       const r = c.lists.referrals.find(x => x[0] === f.name);
       if (!r || r[1] !== 'accepted') out.push({ what: f.name, says: 'referral accepted', record: r ? r[1] : 'no referral received' });
