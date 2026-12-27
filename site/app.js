@@ -174,7 +174,7 @@ const who = id => {
   return `Only the check. “${byId[id].sum.follow[0].name}” isn't on the list, word for word. All ten judge runs passed it.${q ? ` One said the visit is on the list “${q.match(/under a [^.]*/)[0]}.”` : ''}`;
 };
 const found = (id, called) => { const f = byId[id].sum.follow[0], start = f.extra?.match(/\d+ Nov/)?.[0];
-  if (twoNames(id)) return called ? `Same clinic, two names. ${f.date} was booked all along.` : `${f.date} was booked all along, under the clinic's other name.`;
+  if (twoNames(id)) return called ? `Same clinic, two names. The ${f.date} visit was booked all along.` : `The ${f.date} visit was booked all along, under the clinic's other name.`;
   if (planted[id]) return called ? `${f.name} had no referral. It can still be sent before ${start}.` : `Promises ${f.name.toLowerCase()} from ${start}. No referral was received.`;
   return called ? `The ${f.name.toLowerCase()} had no referral. It can be sent now.` : `The patient waits for a call from a clinic with no referral.`; };
 const flagText = id => planted[id] ? 'check and judge' : loose.includes(id) ? flags(id) ? 'your rule' : 'nobody' : 'check only';
