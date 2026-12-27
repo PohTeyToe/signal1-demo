@@ -191,6 +191,8 @@ $('#counts').innerHTML = [
   `This is round two. In round one, 5 of 30 split, none with a planted error. The judge's complaints were mostly fair, so the wording was fixed and everything rerun.`,
   `The person who planted the errors also wrote the check, so its three catches are no surprise. None of this measures any real product or hospital.`].map(t => `<p>${t}</p>`).join('');
 
-addEventListener('resize', () => { if ($('#stage').clientWidth === L.W) return; L = layout(); scene(); settle(); tags(); });
-L = layout(); scene(); nurse(); tune(); act(start(), still.matches ? undefined : 'judge');
+addEventListener('resize', () => { if (!L || $('#stage').clientWidth < 200 || $('#stage').clientWidth === L.W) return; L = layout(); scene(); settle(); tags(); });
+nurse(); tune();
+// Some browsers report a 1px page while loading. Wait for a real width before drawing.
+(function begin() { if ($('#stage').clientWidth < 200) return requestAnimationFrame(begin); L = layout(); scene(); act(start(), still.matches ? undefined : 'judge'); })();
 window.__s1 = { get state() { return s; }, get desk() { return D; }, pile, errors, heldNow, extra, doubted, judgeOnly, checkOnly, held };

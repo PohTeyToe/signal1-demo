@@ -41,3 +41,7 @@ The first round is kept in `raw-v1/` and `results-v1.json`. The second round rep
 - **Reviews on split votes:** split verdicts first, most divided first, then summaries with split answers, then chance.
 - **Comparison:** the judge with the lists against the small check, by which planted errors each stops and which summaries without a planted error each stops.
 - If the judge catches any of 05, 13 or 23 without the lists, or misses any with them, the main result does not hold as stated and the lead is told before the page is built.
+
+## What happened
+
+With the lists, 05 and 13 were held by all ten runs and 23 by nine: Sonnet's run 3 trusted the ward note. That meets the stop rule above, so the lead was told before the page was finished. No run held 10 or 24 this time. Two of the changes could explain that and could not be told apart: the clearer policy line about follow-ups, and the new line on the lists about home services.
