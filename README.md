@@ -1,4 +1,4 @@
-# All ten runs said send. Nothing was booked.
+# Two AI judges said send. No visit was booked.
 
 A small static page. Thirty made-up discharge summaries, each with a made-up chart. Twelve carry one planted error. A language model judged every summary ten times. You have five reviews to spend on what is left.
 
@@ -28,6 +28,8 @@ The small check is ordinary code. It stops five planted errors (03, 05, 11, 13, 
 
 Round one had a date leak and some unfair wording. Both were fixed and everything was rerun, and some round one findings did not hold: `pilot/results-v1.json` has them.
 
+With the lists, 10 and 24 went from 10 of 10 holds in round one to 0 of 10 in round two, with both patients' lists empty each time. The date handling, policy, prompt, list wording and summary wording all changed between rounds, so there is no way to say why. The page shows both recorded reasons, always Sonnet's second run.
+
 ## Run it
 
     npm run build    # raw runs to counts and page data
@@ -35,5 +37,7 @@ Round one had a date leak and some unfair wording. Both were fixed and everythin
     npm test         # scoring and page logic
 
 Browser check, with the page being served: `PW=<path to playwright-core> AXE=<path to axe.min.js> node test/shots.mjs`. It also recounts the raw runs and compares them with the numbers on the page.
+
+`node test/og.mjs` (same `PW`) redraws the share image `site/og.png`. Once the page has an address, put the full one in the `og:image` tag in `site/index.html`; LinkedIn ignores relative ones.
 
 Font: Manrope, SIL Open Font License.
